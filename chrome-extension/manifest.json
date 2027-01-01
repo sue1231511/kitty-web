@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "AI 助手侧边栏",
+  "version": "0.3.4",
+  "description": "侧边栏打开你自己服务器上的 AI 聊天。插件只是壳，界面和工具都在服务器上，更新服务器后刷新侧边栏就是新的。",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4XgHRvYE4wSspL1xAMgs1bDE7x1Y28U25gspCFnuui6GdPhLOJ99bceFVs0mxV1/Y4sF+xvj7eNgSwJ7SiC8yF/wzMDExF0iuS7QuWiL583KLgCeZLxSrLY2lC/FVuDTocMoR7IcMII4K7qGILMmmvKm3ItQMleiAij2O9BQOpvCsHvyJfg5nHFS6/sj5wb7PuUpNXlRM+WbueE4zvDo2A0Qv29HrZG6OUcCLeK0iWzU35b5S7N4N+AYq8YWpVBsrdMkixg3agkkr28sp2xZBIWDbYITYlrskvkdlnI1sox+gPdawQtA0wpwvHG5SC5BBgsD5ss7oYuiUHQ8apy81QIDAQAB",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "打开助手",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "scripting",
+    "activeTab",
+    "alarms",
+    "tabs",
+    "tabGroups",
+    "favicon",
+    "debugger"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

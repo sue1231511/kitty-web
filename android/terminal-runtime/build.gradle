@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'app.kitty.terminal.runtime'
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    api project(':terminal-emulator')
+    implementation project(':termux-shared')
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Host Bash tests run only the process supervisor, without the Android Termux UI stack.
+configurations.matching { it.name.endsWith('UnitTestRuntimeClasspath') }.configureEach {
+    exclude module: 'termux-shared'
+}
+
+// There is deliberately no network fallback. A stock Termux bootstrap embeds a
+// different absolute prefix in its ELF binaries, scripts and symlink targets.
+abstract class PrepareKittyBootstrap extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getArtifacts()
+
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void prepare() {
+        def archive = artifacts.files.find { it.name == 'bootstrap-aarch64.zip' }
+        def checksum = artifacts.files.find { it.name == 'bootstrap-aarch64.zip.sha256' }
+        if (!archive?.isFile() || !checksum?.isFile()) {
+            throw new GradleException('Missing app.kitty bootstrap: supply artifacts/bootstrap/bootstrap-aarch64.zip and bootstrap-aarch64.zip.sha256. Stock Termux archives are not supported.')
+        }
+        def expected = checksum.getText('UTF-8').trim().split(/\s+/)[0]
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        archive.eachByte(65536) { byte[] bytes, int count -> digest.update(bytes, 0, count) }
+        def actual = digest.digest().encodeHex().toString()
+        if (!actual.equalsIgnoreCase(expected)) {
+            throw new GradleException("Invalid bootstrap-aarch64.zip SHA-256: ${actual}")
+        }
+        new java.util.zip.ZipFile(archive).withCloseable { zip ->
+            ['bin/login', 'etc/termux/termux-bootstrap/second-stage/termux-bootstrap-second-stage.sh', 'SYMLINKS.txt'].each { path ->
+                def entry = zip.getEntry(path)
+                if (!entry) throw new GradleException("Incomplete bootstrap: missing ${path}")
+                def text = zip.getInputStream(entry).getText('UTF-8')
+                if (text.contains('/data/data/com.termux/') ||
+                        (path != 'SYMLINKS.txt' && !text.contains('/data/data/app.kitty/files/usr'))) {
+                    throw new GradleException("Expected a app.kitty bootstrap; incompatible prefix in ${path}")
+                }
+            }
+        }
+        def out = outputDir.get().asFile
+        out.mkdirs()
+        java.nio.file.Files.copy(archive.toPath(), new File(out, archive.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        new File(out, checksum.name).setText(actual, 'UTF-8')
+    }
+}
+
+def inputDir = rootProject.layout.projectDirectory.dir('artifacts/bootstrap')
+def previewOnly = providers.gradleProperty('tataWithoutBootstrap').map { it == 'true' }.orElse(false)
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    // Only explicitly requested debug builds may omit the Linux archive.
+    if (variant.buildType == 'debug' && previewOnly.get()) return
+    def prepare = tasks.register("prepare${variant.name.capitalize()}KittyBootstrap", PrepareKittyBootstrap) {
+        artifacts.from(inputDir.file('bootstrap-aarch64.zip'), inputDir.file('bootstrap-aarch64.zip.sha256'))
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(prepare, { it.outputDir })
+}

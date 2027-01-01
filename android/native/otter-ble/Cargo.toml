@@ -1,0 +1,29 @@
+[package]
+name = "otter-ble"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "otter_ble"
+crate-type = ["cdylib"]
+
+# Central v3.2.2+46 (5413bf0e23d22423c626b6bc63bd7673745a48c6), rust/Cargo.lock
+[dependencies]
+buttplug_core = { version = "=11.0.2", default-features = false, features = ["tokio-runtime"] }
+buttplug_client = { version = "=11.0.1", default-features = false, features = ["tokio-runtime"] }
+buttplug_client_in_process = { version = "=12.0.4", default-features = false, features = ["tokio-runtime"] }
+buttplug_server = { version = "=12.0.2", default-features = false, features = ["tokio-runtime"] }
+buttplug_server_device_config = "=12.0.1"
+async-trait = "0.1"
+futures = "0.3"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+buttplug_server_hwmgr_btleplug = "=12.0.3"
+btleplug = "=0.13.4"
+jni = "=0.22.4"
+
+[profile.release]
+strip = "debuginfo"

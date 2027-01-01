@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111917" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{appTitle}}">
+  <link rel="icon" href="avatar.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.json">
+  <title>{{appTitle}}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 登录页 -->
+  <section id="login" hidden>
+    <form id="login-form">
+      <img class="login-otter" src="avatar.svg" alt="">
+      <h1>{{assistantName}}</h1>
+      <p class="login-sub"{{loginSubHidden}}>{{loginSubtitle}}</p>
+      <input id="password" type="password" placeholder="{{loginPlaceholder}}" autocomplete="current-password" required>
+      <button type="submit">{{loginButton}}</button>
+      <p id="login-msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- 聊天页 -->
+  <section id="app" hidden>
+    <aside id="side">
+      <div class="side-me">
+        <img src="avatar.svg" alt="">
+        <div><b>{{assistantName}}</b><small>{{assistantTagline}}</small></div>
+      </div>
+      <button id="new-chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>
+        新对话
+      </button>
+      <!-- 2026-12-22 打电话：在聊天页上弹出通话面板（call.js） -->
+      <button id="call-open" type="button"{{voiceHidden}}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 4.2 9.4 6.9a1.3 1.3 0 0 1 0 1.7L8.2 10a10.6 10.6 0 0 0 5.8 5.8l1.4-1.2a1.3 1.3 0 0 1 1.7 0l2.7 2.2c.6.5.6 1.4.1 2l-1.1 1.2c-.8.8-2 1.1-3.1.7A16.3 16.3 0 0 1 4.3 10.4c-.4-1.1-.1-2.3.7-3.1l1.2-1.1c.6-.5 1.5-.5 2 .1z"/></svg>
+        打电话
+      </button>
+      <ul id="sessions"></ul>
+      <!-- 2026-12-21 用户：远程电脑和退出登录并成一行两个小图标（文字只做悬停提示） -->
+      <div class="side-foot">
+      <details id="devices-box">
+        <summary title="远程电脑" aria-label="远程电脑">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 19h19"/></svg>
+          <span class="lbl">远程电脑</span>
+        </summary>
+        <ul id="devices"></ul>
+      </details>
+      <!-- 只在 Chrome 插件壳里显示：这台电脑的远程模式、换服务器（缺网页权限时一句小字） -->
+      <!-- 2026-12-31 第二版：只一行 = 电脑图标（颜色即连接状态）+ 名字 + 开关（开 = 允许远程）；版本、服务器、换服务器、改名收进点名字出现的小菜单 -->
+      <div id="shell-box" hidden>
+        <div class="sh-row">
+          <span id="remote-status" class="sh-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16v4"/></svg></span>
+          <button type="button" class="dn-text" aria-haspopup="menu" aria-expanded="false"><span id="device-name-text"></span></button>
+          <input id="device-name" placeholder="名字" maxlength="20" aria-label="电脑名字" hidden>
+          <input id="remote-on" type="checkbox" class="toggle" role="switch" aria-label="允许远程操作" title="允许{{assistantName}}远程操作这台电脑">
+        </div>
+        <div class="sh-menu" role="menu" hidden>
+          <button type="button" class="sh-item sh-rename" role="menuitem">改名</button>
+          <button id="change-server" type="button" class="sh-item" role="menuitem">换服务器</button>
+          <div class="sh-meta"><span id="shell-ver"></span><span id="shell-host"></span></div>
+          <p id="remote-err" class="sh-hint" hidden></p>
+          <p id="perm-hint" class="sh-hint" hidden></p>
+        </div>
+      </div>
+      <!-- 2026-12-22 来电通知（ring.js）：允许助手网页没开时也能给你打电话 -->
+      <button id="ring-bell" class="link" type="button"{{ringHidden}} title="允许{{assistantName}}给你打电话（来电通知）" aria-label="来电通知">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+        <span class="lbl">来电通知</span>
+      </button>
+      <!-- 2026-12-25 MCP 与保险柜（06c-vault.js） -->
+      <button id="vault-open" class="link" type="button" title="MCP 与保险柜" aria-label="MCP 与保险柜">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></svg>
+        <span class="lbl">MCP 与保险柜</span>
+      </button>
+      <button id="logout" class="link" title="退出登录" aria-label="退出登录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 8-4 4 4 4M6 12h10"/></svg>
+        <span class="lbl">退出登录</span>
+      </button>
+      </div>
+    </aside>
+    <div id="scrim"></div>
+    <main>
+      <header>
+        <button id="toggle-side" class="link icon" aria-label="打开会话列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+        </button>
+        <img class="avatar" src="avatar.svg" alt="">
+        <div class="who"><b>{{assistantName}}</b><small id="who-status">在线</small></div>
+        <!-- 2026-12-22 手机 / 窄屏：顶栏右上角打电话（和侧栏「打电话」同一个打开逻辑，call.js） -->
+        <button id="call-top" type="button"{{voiceHidden}} title="打电话" aria-label="打电话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 4.2 9.4 6.9a1.3 1.3 0 0 1 0 1.7L8.2 10a10.6 10.6 0 0 0 5.8 5.8l1.4-1.2a1.3 1.3 0 0 1 1.7 0l2.7 2.2c.6.5.6 1.4.1 2l-1.1 1.2c-.8.8-2 1.1-3.1.7A16.3 16.3 0 0 1 4.3 10.4c-.4-1.1-.1-2.3.7-3.1l1.2-1.1c.6-.5 1.5-.5 2 .1z"/></svg>
+        </button>
+      </header>
+      <div id="messages"></div>
+      <!-- 2026-12-22 通话面板：盖在聊天上，挂断就收起 -->
+      <section id="call-panel" hidden aria-label="和{{assistantName}}通话">
+        <div id="call-frame-box"></div>
+        <div class="call-tools">
+          <button id="call-tab" type="button" title="在新标签页打开" aria-label="在新标签页打开">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          </button>
+          <button id="call-close" type="button" title="挂断并回到聊天" aria-label="挂断并回到聊天">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+          </button>
+        </div>
+        <div id="call-fallback" hidden>
+          <img src="avatar.svg" alt="">
+          <p class="why"></p>
+          <button id="call-tab2" type="button" class="primary">在新标签页打开通话</button>
+          <button id="call-back" type="button" class="link">回到聊天</button>
+        </div>
+      </section>
+      <!-- 2026-12-22 电脑宽屏：通话改成聊天区左上角的可拖动小窗（call.js），聊天照常看、照常打字 -->
+      <div id="call-mini" hidden aria-label="和{{assistantName}}通话"></div>
+      <!-- 2026-12-22 「允许助手给你打电话」小提示（只出现一次，点「以后再说」7 天内不再出现）和来电相关的一句话提示 -->
+      <div id="ring-perm" hidden>
+        <span>允许{{assistantName}}给你打电话？网页没开着也能响</span>
+        <button id="ring-perm-yes" type="button">允许</button>
+        <button id="ring-perm-no" type="button" class="link">以后再说</button>
+      </div>
+      <div id="ring-toast" hidden role="status"></div>
+      <!-- 输入卡片：插件壳里顶部多一行「当前标签页」细条（未附着：小图标 + 标题 + 让助手控制；附着后：小胶囊 + ×） -->
+      <div id="inputbox">
+        <div id="tabbar" hidden>
+          <div id="tab-current" class="tab-cur" hidden>
+            <img class="fav" alt="" hidden><span class="fav-ph" aria-hidden="true"></span>
+            <span class="tab-title"></span>
+            <button id="tab-attach" type="button">让{{assistantName}}控制</button>
+          </div>
+          <div id="tab-attached" class="tab-att" hidden>
+            <img class="fav" alt="" hidden><span class="fav-ph" aria-hidden="true"></span>
+            <span class="tab-title"></span>
+            <button id="tab-detach" type="button" class="att-x" title="取消，不让{{assistantName}}控制这个标签页" aria-label="取消">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="attach-strip" hidden></div>
+        <div id="attach-menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-pick="file-cam" class="am-cam">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.3"/></svg>相机
+          </button>
+          <button type="button" role="menuitem" data-pick="file-img">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>照片
+          </button>
+          <button type="button" role="menuitem" data-pick="file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h4"/></svg>文件
+          </button>
+        </div>
+        <form id="composer">
+          <button id="attach" type="button" aria-label="添加图片或文件" aria-haspopup="menu" aria-expanded="false" title="添加图片或文件（也可以直接粘贴、拖进来）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <input id="file" type="file" multiple hidden>
+          <input id="file-img" type="file" accept="image/*" multiple hidden>
+          <input id="file-cam" type="file" accept="image/*" capture="environment" hidden>
+          <textarea id="input" rows="1" placeholder="{{inputPlaceholder}}"></textarea>
+          <button id="send" type="submit" aria-label="发送">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+          <button id="stop" type="button" hidden aria-label="停止">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </section>
+  <!-- 2026-12-22 助手来电：全屏响铃界面（ring.js） -->
+  <section id="ring-screen" hidden role="dialog" aria-modal="true" aria-label="{{assistantName}}来电">
+    <div class="ring-who">
+      <div class="ring-avatar"><img src="avatar.svg" alt=""></div>
+      <b>{{assistantName}}</b>
+      <small class="ring-state">邀请你语音通话…</small>
+    </div>
+    <div class="ring-btns">
+      <button id="ring-decline" type="button" aria-label="挂断">
+        <span class="rb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 4.2 9.4 6.9a1.3 1.3 0 0 1 0 1.7L8.2 10a10.6 10.6 0 0 0 5.8 5.8l1.4-1.2a1.3 1.3 0 0 1 1.7 0l2.7 2.2c.6.5.6 1.4.1 2l-1.1 1.2c-.8.8-2 1.1-3.1.7A16.3 16.3 0 0 1 4.3 10.4c-.4-1.1-.1-2.3.7-3.1l1.2-1.1c.6-.5 1.5-.5 2 .1z"/></svg>
+        </span>
+        <small>挂断</small>
+      </button>
+      <button id="ring-answer" type="button" aria-label="接听">
+        <span class="rb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 4.2 9.4 6.9a1.3 1.3 0 0 1 0 1.7L8.2 10a10.6 10.6 0 0 0 5.8 5.8l1.4-1.2a1.3 1.3 0 0 1 1.7 0l2.7 2.2c.6.5.6 1.4.1 2l-1.1 1.2c-.8.8-2 1.1-3.1.7A16.3 16.3 0 0 1 4.3 10.4c-.4-1.1-.1-2.3.7-3.1l1.2-1.1c.6-.5 1.5-.5 2 .1z"/></svg>
+        </span>
+        <small>接听</small>
+      </button>
+    </div>
+  </section>
+  <script src="config.js"></script>
+  <script src="embed.js"></script>
+  <script src="browser-tools.js"></script>
+  <script src="vault-panel.js"></script>
+  <script src="chat-core.js"></script>
+  <script src="app.js"></script>
+  <script src="call.js"></script>
+  <script src="ring.js"></script>
+</body>
+</html>

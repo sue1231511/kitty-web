@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>助手</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <!-- 首次打开 / 更换服务器：填服务器地址（名字、头像连上后从服务器 /api/config 换成配置的） -->
+  <section id="setup" hidden>
+    <form id="setup-form">
+      <img src="icons/avatar.svg" alt="" class="otter">
+      <h1 class="brand-name">助手</h1>
+      <p class="sub">插件只是个壳，聊天界面在<span class="brand-app">你自己的</span>服务器上。<br>确认一下服务器地址：</p>
+      <input id="server" type="url" placeholder="https://chat.example.com" required spellcheck="false">
+      <button type="submit">连接</button>
+      <button type="button" id="setup-cancel" class="link" hidden>取消</button>
+      <p id="setup-msg" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- 连不上服务器 -->
+  <section id="offline" hidden>
+    <div class="box">
+      <img src="icons/avatar.svg" alt="" class="otter">
+      <p id="offline-msg">连不上服务器</p>
+      <button id="retry" type="button">重试</button>
+      <button id="change-server" type="button" class="link">换服务器地址</button>
+    </div>
+  </section>
+
+  <!-- 服务器上的聊天界面 -->
+  <iframe id="frame" title="助手" hidden allow="clipboard-write"></iframe>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

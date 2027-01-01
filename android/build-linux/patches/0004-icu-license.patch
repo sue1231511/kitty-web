@@ -1,0 +1,8 @@
+--- a/packages/libicu/build.sh
++++ b/packages/libicu/build.sh
+@@ -22,4 +22,3 @@
+ termux_step_post_get_source() {
+-	rm "$TERMUX_PKG_SRCDIR/LICENSE"
+-	curl -L "https://raw.githubusercontent.com/unicode-org/icu/release-${TERMUX_PKG_VERSION//./-}/LICENSE" -o "$TERMUX_PKG_SRCDIR/LICENSE"
++	printf '%s  %s\n' e09827667e0bb3c808b2a463548ba814a5e6249b67353234d70c8dfc2bcc417d "$TERMUX_PKG_SRCDIR/LICENSE" | sha256sum -c -
+ 	TERMUX_PKG_SRCDIR+="/source"

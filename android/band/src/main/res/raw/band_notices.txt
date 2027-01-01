@@ -1,0 +1,125 @@
+獭獭 App 手环功能的开源代码来源说明
+====================================
+
+獭獭（app.kitty）的手环功能（模块 :band）用了下面这些自由软件的代码。
+许可全文随安装包附带，与本说明放在同一处：
+  gadgetbridge_license.txt   GNU Affero General Public License 第 3 版
+  bouncycastle_license.txt   MIT 许可（Bouncy Castle）
+
+本工程的这部分源代码按 Gadgetbridge 的许可（AGPL 第 3 版或更新版）发布。
+
+一、Gadgetbridge
+----------------
+
+项目地址：https://codeberg.org/Freeyourgadget/Gadgetbridge
+版本：标签 2026.11.1（提交 0a56a2c2a2e9c1ceb0b80703bd35b5cb28e5647f，2026-11-07）
+      下列文件里的 DailyDetailsParser.java、XiaomiComplexActivityParser.java 取自上游主干
+      2026-12-27 的版本；ManualSamplesParser.java、DailySummaryParser.java 的解析写法在 2026-12-27
+      按上游主干 2026-12-27 的版本更新过
+许可：GNU Affero General Public License 第 3 版或更新版
+
+1. 原文搬入的 Java 文件
+
+   包名保持上游原样（nodomain.freeyourgadget.gadgetbridge）。每个文件在 package 行之前
+   保留了上游的版权声明和许可声明，并写明本工程改了什么；下面列出的改动之外都是上游原文。
+
+   上游路径均在 app/src/main/java/nodomain/freeyourgadget/gadgetbridge/ 下：
+
+     model/ActivityKind.java
+         只保留编码，去掉界面用的名称和图标资源参数，以及依赖它们的构造函数和方法
+     model/ActivitySummaryEntries.java
+         心率区间的颜色资源换成 0（这里没有界面资源）；去掉没有用到的注解 import
+     model/ActivitySummaryData.java
+         去掉对 Gson 的依赖，序列化改用 org.json，输出的 JSON 结构与上游相同
+     activities/workouts/entries/ActivitySummarySimpleEntry.java
+         只保留分组、数值、单位三个数据和它们的访问方法，去掉在界面上排版显示的方法，
+         也不再继承只服务于界面的基类 ActivitySummaryEntry
+     activities/workouts/entries/ActivitySummaryProgressEntry.java
+         只保留数值、单位、进度、颜色四个数据，去掉在界面上画进度条的方法；
+         上游继承的 ActivitySummarySimpleEntry 换成了同名的精简版；
+         新增一个同时带分组和颜色的构造函数，供从 JSON 还原时使用。
+         （上游这个文件本身没有版权头，随整个项目按 AGPL 发布）
+     devices/xiaomi/XiaomiWorkoutType.java
+         只保留 fromCode 这张对照表；读取设备支持的运动列表、取名称资源的方法没有搬
+     devices/xiaomi/XiaomiManualSampleProvider.java
+         只保留四个类型常量；读写数据库的部分没有搬；类改成不可实例化的工具类
+     service/btle/BLETypeConversions.java
+         只搬了两个 toUint32；其余没有搬；类改成不可实例化的工具类
+     util/GB.java
+         只搬了 HEX_CHARS、两个 hexdump 和 hexStringToByteArray；其余没有搬；
+         类改成不可实例化的工具类；去掉不影响逻辑的空值注解
+     util/CheckSums.java
+         只搬了两个 getCRC32；其余没有搬；类改成不可实例化的工具类
+     util/DateTimeUtils.java
+         只搬了 formatIso8601(Date)，并去掉了针对旧系统的分支；其余没有搬；
+         类改成不可实例化的工具类
+     service/devices/xiaomi/activity/XiaomiActivityFileId.java
+         去掉把收到的原始文件写到磁盘的几个方法；compareTo 由 CompareToBuilder 改成逐项比较，
+         结果相同；去掉不影响逻辑的空值注解
+     service/devices/xiaomi/activity/XiaomiActivityParser.java
+         parse 的参数由数据库会话等换成 XiaomiActivitySink；按开始时间查找已有运动摘要的
+         数据库方法没有搬；运动明细、GPS 轨迹两种文件的分支去掉，这些文件返回 null
+         表示不解析
+     service/devices/xiaomi/activity/impl/DailyDetailsParser.java
+         parse 的参数由数据库会话等换成 XiaomiActivitySink，写库换成把解出的每分钟样本交给它，
+         出错时不再弹提示；每条样本的时间戳用毫秒（上游用秒）；样本上表示“没有”的常量
+         换成 XiaomiActivitySample 里的（上游是 model/ActivitySample 里的，那个类没有搬）；
+         去掉一行只在调试时打印文件头的日志（它用的方法没有搬）
+     service/devices/xiaomi/activity/impl/XiaomiComplexActivityParser.java
+         原样搬入，没有改动
+     service/devices/xiaomi/activity/impl/DailySummaryParser.java
+         不再写上游的数据库，也不弹提示，改为把解出的样本交给 XiaomiActivitySink
+     service/devices/xiaomi/activity/impl/ManualSamplesParser.java
+         parse 的参数由数据库会话等换成 XiaomiActivitySink，写库换成把解出的样本交给它
+     service/devices/xiaomi/activity/impl/SleepDetailsParser.java
+         parse 的参数由数据库会话等换成 XiaomiActivitySink；结尾的四段写库换成交给
+         XiaomiActivitySink，不再弹提示
+     service/devices/xiaomi/activity/impl/SleepStagesParser.java
+         parse 的参数由数据库会话等换成 XiaomiActivitySink；结尾的写库换成交给 XiaomiActivitySink，
+         “已经有更晚的一次睡眠就不覆盖，分期也不保存”这条规则跟着搬到了出口里
+     service/devices/xiaomi/activity/impl/WorkoutSummaryParser.java
+         不再写上游的数据库，改为把解出的摘要交给 XiaomiActivitySink
+     service/devices/xiaomi/activity/impl/XiaomiSimpleActivityParser.java
+         心率区间的进度条不再从界面资源取颜色（一律 0），因此不再依赖应用单例
+     service/devices/xiaomi/activity/impl/XiaomiSimpleDataEntry.java
+         去掉不影响逻辑的空值注解
+
+   以上各文件里的解码逻辑都原样保留。
+
+2. 照上游的 Java 改写成 Kotlin 的部分
+
+     proto/Proto.kt
+         消息与字段号来自 GBProtobufGenerator/src/main/proto/xiaomi.proto 和 xiaomi/wear_*.proto
+     proto/XiaomiCrypto.kt
+         service/devices/xiaomi/XiaomiAuthService.java 的算法部分
+     spp/Spp.kt
+         service/devices/xiaomi/XiaomiSppPacketV1.java、XiaomiSppPacketV2.java、
+         XiaomiSppProtocolV1.java、XiaomiSppProtocolV2.java、XiaomiSppV2SendWindow.java
+     spp/Link.kt
+         service/devices/xiaomi/XiaomiSppSupport.java、XiaomiSppProtocolV1.java、XiaomiSppProtocolV2.java
+     sync/BandSession.kt
+         service/devices/xiaomi/XiaomiHealthService.java、XiaomiSystemService.java 和
+         activity/XiaomiActivityFileFetcher.java 的取文件流程
+
+3. 为了让上面这些文件能编译而手写的配套类
+
+     service/devices/xiaomi/activity/XiaomiActivitySink.java
+         上游解析器原本直接写数据库，这里换成的一个出口接口
+     entities/BaseActivitySummary.java、XiaomiDailySummarySample.java、XiaomiSleepTimeSample.java、
+     XiaomiSleepStageSample.java、XiaomiManualSample.java、HeartPulseSample.java、
+     GenericRespiratoryRateSample.java、XiaomiActivitySample.java
+         对应上游由 greenDAO 在构建时生成的同名类；上游源码树里没有这些文件，所以没有版权头。
+         只保留解析器读写的字段。
+     org/slf4j/Logger.java、org/slf4j/LoggerFactory.java
+         獭獭自己写的最小实现，不是 slf4j 的代码，没有复制 slf4j 的任何源文件
+
+二、Bouncy Castle
+-----------------
+
+项目地址：https://www.bouncycastle.org/java.html
+版本：Gadgetbridge 标签 2026.11.1 内置的那一份（app/src/main/java/org/bouncycastle/）
+许可：MIT，版权与许可是上游随包附带的 bc-java.txt 里的那一份
+
+     proto/Ccm.kt
+         照 org/bouncycastle/shaded/crypto/modes/CCMBlockCipher.java 的算法，由 Java 改写为 Kotlin，
+         只用系统自带的 AES 原语实现；只支持 12 字节随机数、4 字节标签、没有附加数据这一种参数

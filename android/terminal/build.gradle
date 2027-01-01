@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def preview = providers.gradleProperty('kittyPreview').isPresent()
+
+android {
+    namespace = 'app.kitty.terminal'
+    // 出预览截图专用：只有 -PkittyPreview=true 时才编入预览源集。
+    if (preview) sourceSets.getByName('debug').kotlin.srcDir('src/preview/kotlin')
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+    buildFeatures { compose = true }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':ui')
+    implementation project(':terminal-runtime')
+    implementation project(':terminal-view')
+    implementation project(':termux-shared')
+    implementation 'androidx.compose.ui:ui:1.11.2'
+    implementation 'androidx.compose.foundation:foundation:1.11.2'
+    implementation 'androidx.compose.material3:material3:1.4.0'
+}

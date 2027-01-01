@@ -1,0 +1,136 @@
+--- a/packages/apt/build.sh
++++ b/packages/apt/build.sh
+@@ -72,12 +72,8 @@
+ }
+ 
+ termux_step_post_make_install() {
+-	{
+-		echo "# The main termux repository, with cloudflare cache"
+-		echo "deb https://packages-cf.termux.dev/apt/termux-main/ stable main"
+-		echo "# The main termux repository, without cloudflare cache"
+-		echo "# deb https://packages.termux.dev/apt/termux-main/ stable main"
+-	} > $TERMUX_PREFIX/etc/apt/sources.list
++	printf 'deb [signed-by=%s/share/keyrings/kitty-archive-keyring.gpg] file:%s/share/kitty-repository stable main\n' \
++		"$TERMUX_PREFIX" "$TERMUX_PREFIX" > "$TERMUX_PREFIX/etc/apt/sources.list"
+ 
+ 	# apt-transport-tor
+ 	ln -sfr $TERMUX_PREFIX/lib/apt/methods/http $TERMUX_PREFIX/lib/apt/methods/tor
+--- a/packages/termux-keyring/build.sh
++++ b/packages/termux-keyring/build.sh
+@@ -1,5 +1,5 @@
+ TERMUX_PKG_HOMEPAGE=https://github.com/termux
+-TERMUX_PKG_DESCRIPTION="GPG public keys for the official Termux repositories"
++TERMUX_PKG_DESCRIPTION="Public key for the Kitty local APT repository"
+ TERMUX_PKG_LICENSE="Apache-2.0"
+ TERMUX_PKG_MAINTAINER="@termux"
+ TERMUX_PKG_VERSION=3.15
+@@ -9,52 +9,8 @@
+ TERMUX_PKG_ESSENTIAL=true
+ 
+ termux_step_make_install() {
+-	local GPG_SHARE_DIR="$TERMUX_PREFIX/share/termux-keyring"
+-
+-	# Delete all existing termux-keyring keys
+-	rm -rf "$GPG_SHARE_DIR"
+-	mkdir -p "$GPG_SHARE_DIR"
+-
+-	# Maintainer-specific keys.
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/agnostic-apollo.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/grimler.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/kcubeterm.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/landfillbaby.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/mradityaalok.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/2096779623.gpg" "$GPG_SHARE_DIR"
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/thunder-coding.gpg" "$GPG_SHARE_DIR"
+-
+-	# Key for automatic builds (via CI).
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/termux-autobuilds.gpg" "$GPG_SHARE_DIR"
+-
+-	# Key for pacman package manager.
+-	install -Dm600 "$TERMUX_PKG_BUILDER_DIR/termux-pacman.gpg" "$GPG_SHARE_DIR"
+-
+-	# Create symlinks under all GPG_DIRs to key files under GPG_SHARE_DIR
+-	for GPG_DIR in "$TERMUX_PREFIX/etc/apt/trusted.gpg.d" "$TERMUX_PREFIX/share/pacman/keyrings"; do
+-		mkdir -p "$GPG_DIR"
+-		# Delete keys which have been removed in newer version and their symlink target does not exist
+-		find "$GPG_DIR" -xtype l -printf 'Deleting removed key: %p\n' -delete
+-		for GPG_FILE in "$GPG_SHARE_DIR"/*.gpg; do
+-			if [[ "$GPG_DIR" == *"/apt/"* && "$GPG_FILE" == *"termux-pacman.gpg"* ]]; then
+-				continue
+-			fi
+-			# Create or overwrite key symlink
+-			ln -sf "$GPG_FILE" "$GPG_DIR/$(basename "$GPG_FILE")"
+-		done
+-		# Creation of trusted files
+-		if [[ "$GPG_DIR" == *"/pacman/"* ]]; then
+-			echo "998DE27318E867EA976BA877389CEED64573DFCA:4:" > "$GPG_DIR/termux-pacman-trusted"
+-		fi
+-	done
++	local public="${KITTY_PUBLIC_KEY:?Missing verified Kitty public key}"
++	[[ -s "$public" && ! -L "$public" ]] || termux_error_exit "No Kitty public key"
++	[[ "$(sha256sum < "$public")" == "${KITTY_PUBLIC_SHA256:?}  -" ]] || termux_error_exit "Kitty key changed"
++	install -Dm644 "$public" "$TERMUX_PREFIX/share/keyrings/kitty-archive-keyring.gpg"
+ }
+-
+-termux_step_create_debscripts() {
+-	if [ "$TERMUX_PACKAGE_FORMAT" = "pacman" ]; then
+-		echo "if [ ! -d $TERMUX_PREFIX/etc/pacman.d/gnupg/ ]; then" > postupg
+-		echo "  pacman-key --init" >> postupg
+-		echo "fi" >> postupg
+-		echo "pacman-key --populate" >> postupg
+-		echo "post_upgrade" > postinst
+-	fi
+-}
+--- a/packages/termux-tools/build.sh
++++ b/packages/termux-tools/build.sh
+@@ -23,10 +23,50 @@
+ TERMUX_PKG_RECOMMENDS="ed, dos2unix, inetutils, net-tools, patch, unzip"
+ 
+ termux_step_pre_configure() {
++	# Keep the upstream login/tools, but do not install a mirror catalogue.
++	sed -i 's/^SUBDIRS = . scripts doc mirrors motds src$/SUBDIRS = . scripts doc motds src/' Makefile.am
++	grep -Fxq 'SUBDIRS = . scripts doc motds src' Makefile.am
++	cat > scripts/termux-change-repo.in <<'KITTY_CHANGE'
++#!@TERMUX_PREFIX@/bin/sh
++printf '%s\n' 'Only the signed Kitty local repository is supported.' >&2
++exit 1
++KITTY_CHANGE
++	cat > scripts/pkg.in <<'KITTY_PKG'
++#!@TERMUX_PREFIX@/bin/sh
++set -eu
++prefix=@TERMUX_PREFIX@
++key=$prefix/share/keyrings/kitty-archive-keyring.gpg
++source=$prefix/etc/apt/sources.list
++expected="deb [signed-by=$key] file:$prefix/share/kitty-repository stable main"
++if [ ! -s "$key" ] || [ "$(cat "$source")" != "$expected" ]; then
++    printf '%s\n' 'Missing or modified Kitty repository configuration.' >&2
++    exit 1
++fi
++command=${1:-help}
++[ "$#" -eq 0 ] || shift
++case "$command" in
++    files) exec "$prefix/bin/dpkg" -L "$@" ;;
++    list-installed) set -- --installed "$@"; command=list ;;
++    list-all) set -- --all-versions "$@"; command=list ;;
++    uninstall) command=remove ;;
++    install|reinstall|upgrade|full-upgrade|update|search|show|list|remove|clean|autoclean) ;;
++    *) printf '%s\n' 'pkg update|install|reinstall|upgrade|search|show|list|files|uninstall|clean [args]'; exit 2 ;;
++esac
++apt_local() {
++    "$prefix/bin/apt" -o Dir::Etc::sourcelist="$source" -o Dir::Etc::sourceparts=- \
++        -o APT::Update::Error-Mode=any "$@"
++}
++case "$command" in
++    install|reinstall|upgrade|full-upgrade|search|show|list) apt_local update ;;
++esac
++apt_local "$command" "$@"
++KITTY_PKG
+ 	autoreconf -vfi
+ }
+ 
+ termux_step_post_make_install() {
++	printf '%s\n' 'Kitty | signed local packages: pkg update, pkg install python' > "$TERMUX_PREFIX/etc/motd"
++	printf '#!%s/bin/sh\ncat "%s/etc/motd"\n' "$TERMUX_PREFIX" "$TERMUX_PREFIX" > "$TERMUX_PREFIX/etc/motd.sh"
+ 	TERMUX_PKG_CONFFILES="$(cat "$TERMUX_PKG_BUILDDIR/conffiles")"
+ }
+ 

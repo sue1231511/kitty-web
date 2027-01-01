@@ -1,0 +1,13 @@
+# 朋友自己部署的最小示例：cp docker-compose.example.yml docker-compose.yml，cp docs/generic.env.example .env，填好再 docker compose up -d --build
+# 前面要有一层 HTTPS（Caddy / Nginx / Cloudflare Tunnel 都行）：登录 Cookie 和保险柜都只在 https 下工作。
+services:
+  chat:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - chat-data:/data
+volumes:
+  chat-data:

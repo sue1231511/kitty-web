@@ -1,0 +1,37 @@
+# 构建产物与缓存
+.gradle/
+.kotlin/
+**/build/
+**/.cxx/
+**/target/
+.idea/
+*.iml
+*.log
+
+# 本机配置
+local.properties
+.env
+
+# 打包产物
+*.apk
+*.aab
+
+# 签名密钥与签名配置：绝对不进仓库
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.pepk
+keystore.properties
+signing.properties
+key.properties
+
+# 编译出来的 bootstrap 和软件包（由 build-linux/ 重新生成），大文件不进仓库
+*.zip
+*.deb
+*.so
+artifacts/bootstrap/
+artifacts/repository/dists/
+
+# 仓库根 .gitignore 的 data/ 是给服务器数据目录的；android/ 下的 data 都是源码包
+!**/data/

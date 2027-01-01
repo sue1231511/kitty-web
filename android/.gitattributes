@@ -1,0 +1,4 @@
+# 这几个文件要到 WSL / Linux 里跑：固定 LF，别让 Windows 的换行转换改成 CRLF
+*.sh text eol=lf
+gradlew text eol=lf
+*.patch text eol=lf

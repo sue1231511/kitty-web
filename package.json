@@ -1,0 +1,10 @@
+{
+  "name": "kitty-web",
+  "version": "0.2.0",
+  "private": true,
+  "description": "单用户网页 AI 聊天 + Chrome 侧边栏插件后端（名字、头像、域名都走环境变量，见 docs/DEPLOY-generic.md）",
+  "main": "server/server.js",
+  "scripts": { "start": "node server/server.js" },
+  "engines": { "node": ">=22.13" },
+  "dependencies": { "ws": "^8.18.0" }
+}

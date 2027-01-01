@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 手环走经典蓝牙的串口通道，不扫描，只连已经在系统里配过对的设备。 -->
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- target 28 在 Android 12+ 仍需要旧权限，以及由它拆出来的“附近设备”授权。 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- 手机开机后自动连上配对过的手环。 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- 连接、同步、重连都归它；类型和权限与设备页的前台服务相同，不多要。
+             从最近任务里划掉獭獭不算「断开」：手环照 Gadgetbridge 的做法接着连。 -->
+        <service android:name=".BandService" android:exported="false" android:stopWithTask="false"
+            android:foregroundServiceType="connectedDevice" />
+        <receiver android:name=".BandBootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

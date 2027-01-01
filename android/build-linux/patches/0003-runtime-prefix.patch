@@ -1,0 +1,12 @@
+--- a/packages/termux-am/build.sh
++++ b/packages/termux-am/build.sh
+@@ -15,2 +15,3 @@
+ termux_step_post_get_source() {
++	sed -i "1c#!${TERMUX_PREFIX}/bin/sh" "$TERMUX_PKG_SRCDIR/am-libexec-packaged"
+ 	sed -i'' -E -e "s|\@TERMUX_PREFIX\@|${TERMUX_PREFIX}|g" "$TERMUX_PKG_SRCDIR/am-libexec-packaged"
+--- a/packages/termux-tools/build.sh
++++ b/packages/termux-tools/build.sh
+@@ -25,2 +25,3 @@
+ termux_step_pre_configure() {
++	export TERMUX_APP_PACKAGE TERMUX_BASE_DIR TERMUX_CACHE_DIR TERMUX_PREFIX TERMUX_ANDROID_HOME
+ 	# Keep the upstream login/tools, but do not install a mirror catalogue.
